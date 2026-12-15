@@ -1,4 +1,6 @@
-import * as canto34 from "./canto34";
+import { describe, it } from "node:test";
+import { expect } from "./expect.js";
+import * as canto34 from "canto34";
 
 const lexer = new canto34.Lexer();
 const types = canto34.StandardTokenTypes;
@@ -27,7 +29,7 @@ describe("The JSON lexer", () => {
       "integer",
       "integer",
       "floating point",
-      "floating point"
+      "floating point",
     ]);
   });
 });

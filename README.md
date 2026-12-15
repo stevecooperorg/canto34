@@ -1,159 +1,151 @@
-When it comes to writing a parser, you get two main choices. Write your own,
-or use a parser generator like PEGJS or ANTLR.
+# Canto34
 
-I've never really had much success with parser generators, and it's always
-seemed pretty easy to write a recursive-descent parser yourself, *if* you have
-some basic tools like a regex-based lexer, and some basic functions for
-matching tokens and reporting errors. Canto34.js gives you the functions you
-need to write a regex-based lexer and a recursive descent parser yourself.
+Canto34 is a small toolkit for writing regex-based lexers and recursive-descent
+parsers. You describe the tokens, then write ordinary methods for the grammar.
+It works well for domain-specific languages and has no runtime dependencies.
 
-Canto 34 is a library for building recursive-descent parsers. It can be used
-both on node.js, and in the browser as an AMD module. It comes in three parts;
+## Install
 
-    **canto34.js** -- basic parsing tools like lexing and parsing
-    **canto34-syntax.js** -- build syntax highlighters using the tmLanguage format (Sublime Text)
-    **canto34-expect.js** -- test parsers using expect.js and mocha.
+```sh
+npm install canto34
+```
 
-canto34.js - A Simple Example
------
+Version 4 ships native ES modules targeting ES2025 and includes TypeScript
+declarations. Use the same imports in JavaScript and TypeScript.
 
-Here's a simple example of a language which just defines name-value pairs;
+```js
+import { Lexer, Parser, StandardTokenTypes } from "canto34";
+```
 
-    foo 1, bar 5, baz 8.
+### Migrating from v3
 
-We'll see how to parse this language. First, you write a lexer which
-identifies the different kinds of token -- names, integers, commas, and
-periods;
+Replace `require()`, RequireJS and script globals with ES imports. The package
+no longer ships CommonJS or AMD builds. Existing `canto34/dist/canto34` and
+`canto34/src/canto34` module paths, including the syntax and matcher variants,
+remain aliases with or without the `.js` extension.
 
-    // note this is a es2015 module - use require() on node or if using require.js
-    import * as canto34 from './canto34';
+| Import | Public API |
+| --- | --- |
+| `canto34` | `Lexer`, `Parser`, `StandardTokenTypes`, `LineTracker`, `PatternDefinitionException`, `LexerException`, `ParserException` |
+| `canto34/syntax` | `tmLanguage` |
+| `canto34/expect` | `expectMatchers` |
 
-    var lexer = new canto34.Lexer({ languageName: "nameValuePairs" });
+## Parse a list of name-value pairs
 
-    // add a token for whitespace
-    lexer.addTokenType({ 
-        name: "ws",       // give it a name
-        regexp: /[ \t]+/, // match spaces and tabs
-        ignore: true      // don't return this token in the result
-    });
+Define the tokens in the order you want the lexer to try them. The first
+matching definition wins. Ignored tokens still advance the line and character.
 
-    // add a token type for names, defines as strings of lower-case characters
-    lexer.addTokenType({ name: "name", regexp: /^[a-z]+/ });
+```js
+import { Lexer, Parser, StandardTokenTypes } from "canto34";
 
-    // bring in some predefined types for commas, period, and integers.
-    var types = canto34.StandardTokenTypes;
-    lexer.addTokenType(types.comma());
-    lexer.addTokenType(types.period());
-    lexer.addTokenType(types.integer());
+const lexer = new Lexer({ languageName: "nameValuePairs" });
+lexer.addTokenType(StandardTokenTypes.whitespace());
+lexer.addTokenType({ name: "name", regexp: /^[a-z]+/, role: ["entity", "name"] });
+lexer.addTokenType(StandardTokenTypes.comma());
+lexer.addTokenType(StandardTokenTypes.period());
+lexer.addTokenType(StandardTokenTypes.integer());
 
-And here's how you use it;
+class NameValueParser extends Parser {
+  pair() {
+    const name = this.match("name").content;
+    const value = this.match("integer").content;
+    return { name, value };
+  }
 
-    var tokens = lexer.tokenize("foo 1, bar 2.");
-    
-which returns a set of tokens;
+  parse(input) {
+    this.initialize(lexer.tokenize(input));
+    const pairs = [this.pair()];
+    while (!this.eof() && this.la1("comma")) {
+      this.match("comma");
+      pairs.push(this.pair());
+    }
+    this.match("period");
+    this.expectEof();
+    return pairs;
+  }
+}
 
-    [
-        { content: "foo", type: "name",    line: 1, character: 1 },
-        { content: 1,     type: "integer", line: 1, character: 5 },
-        { content: ",",   type: "comma",   line: 1, character: 6 },
-        { content: "bar", type: "name",    line: 1, character: 8 },
-        { content: 2,     type: "integer", line: 1, character: 12 },
-        { content: ".",   type: "period",  line: 1, character: 13 }
-    ]
+const parser = new NameValueParser();
+console.log(parser.parse("foo 1, bar 2."));
+// [{ name: "foo", value: 1 }, { name: "bar", value: 2 }]
+```
 
-Now you feed these tokens into a parser. Here's a parser for our language;
+`la1` checks the next token. `match` consumes it or throws a `ParserException`.
+The parser consumes the supplied array, so use `initialize([...tokens])` if you
+want to keep the original tokens.
 
-    var parser = new canto34.Parser();
-    parser.listOfNameValuePairs = function() {
-        this.result = [];
-        this.nameValuePair();
-        while (!this.eof() && this.la1("comma")) {
-            this.match("comma");
-            this.nameValuePair();
-        }
-        this.match("period");
-    };
-    
-    parser.nameValuePair = function() {
-        var name = this.match("name").content;
-        var value = this.match("integer").content;
-        this.result.push({ name:name, value: value });
-    };
+## TypeScript
 
-And it's used like this;
+The core module exports the types `Token`, `Position`, `TokenDefinition`,
+`ConsumeFunction`, `ConsumeResult` and `LexerOptions`. Token content defaults to
+`unknown` because one lexer can return several different kinds of values.
 
-    var tokens = lexer.tokenize("foo 1, bar 2, baz 3.");
-    parser.initialize(tokens);
-    parser.listOfNameValuePairs();
+```ts
+import type { TokenDefinition } from "canto34";
 
-`parser.result` now contains the value;
+const hex = {
+  name: "hex",
+  regexp: /^0x[0-9a-f]+/i,
+  interpret: (text) => Number.parseInt(text, 16),
+} satisfies TokenDefinition<number>;
+```
 
-    [
-        {name:"foo", value:1},
-        {name:"bar", value:2},
-        {name:"baz", value:3},
-    ]
+For a custom scanner, supply a `consume(remaining)` function. Return
+`{ success: false }` to try the next definition or
+`{ success: true, consumed, content }` to accept a nonempty prefix.
+The optional `interpret` function takes precedence over `content`.
+A zero-length match throws a `LexerException` to prevent an infinite loop.
 
-And we're done! That's a basic lexer and parser, written in thirty lines of
-code.
+## Browser modules
 
-What's canto34.js good for?
------
+Serve [browserExample.html](browserExample.html) and the adjacent `dist`
+directory over HTTP. For example, run `python3 -m http.server --bind 127.0.0.1`
+in the project root and open [the example](http://127.0.0.1:8000/browserExample.html).
+You can also import the compiled files directly from your own page.
 
-Canto 34 is designed for quickly writing parsers for straightforward domain-
-specific languages (DSLs). Please don't use it for writing parsers for
-general-purpose programming languages -- it's not designed to be that fast or
-powerful.
+```html
+<script type="module">
+  import { Lexer, StandardTokenTypes } from "./dist/canto34.js";
 
-Extras - syntax highlighting and tdd with expect.js
-=====
+  const lexer = new Lexer();
+  lexer.addTokenType(StandardTokenTypes.integer());
+  console.log(lexer.tokenize("42"));
+</script>
+```
 
-Right now, if you get the source code from [github](https://github.com/stevecooperorg/canto34), or you install via npm and look in `node_modules/canto34/dist`, you'll find two other modules. I'll endeavor to upload them to npm soon.
+## TextMate syntax highlighting
 
-canto34-syntax.js - tmLanguage / Sublime Text Syntax Highlighting
------
-Starting in v0.0.5, I've added a function to let you generate a `.tmLanguage` file. This is the syntax highlighting system of TextMate, Sublime Text, Atom, and Visual Studio code. 
+Use the lexer defined above to generate a grammar for a TextMate-compatible
+editor. Each token needs a `regexp`, even if lexing uses a custom consumer.
+The optional `role` string or array supplies the scope prefix.
 
-This is actually pretty sweet; it makes your language feel a bit more 'first class' when you get the richer IDE experience.
+```js
+import { writeFile } from "node:fs/promises";
+import { tmLanguage } from "canto34/syntax";
 
-First, you'll need to configure the tokens in your lexer a bit more. For example, if you have a variable name token, you'll need to tell the lexer that this should be highlighted one way, and if you have a keyword like 'for', you'll use another. Do this with the `roles` option on a token type;
+const xml = tmLanguage.generateTmLanguageDefinition(lexer);
+await writeFile("nameValuePairs.tmLanguage", xml);
+```
 
-    lexer.addTokenType({ name: "comment", ignore: true, regexp: /^#.*/, role: ["comment", "line"] });
-    lexer.addTokenType(types.constant("for","for", ["keyword"]));
-    lexer.addTokenType(types.constant("[", "openSquare", ["punctuation"]));
-    lexer.addTokenType(types.constant("]", "closeSquare", ["punctuation"]));
+## Testing a lexer
 
-The list of roles isn't clear to me - I've just figured out some key ones like `keyword`, `comment`, and `punctuation` from reverse engineering existing `tmLanguage` files.
+Register the matchers with Jest or the standalone `expect` package.
 
-Then generate the file content using the `canto34-syntax` module, and save it wherever your text editor demands. For example, To use it with Sublime Text 3 on windows, call code like so, swapping `{myusername}` with the name of your user account;
+```js
+import { expect } from "expect";
+import { expectMatchers } from "canto34/expect";
 
-    import { tmLanguage } from './canto34-syntax';
-    import { lexer } from './my-parser'; // assuming that's where you've saved your lexer!
+expect.extend(expectMatchers);
+const tokens = lexer.tokenize("foo 1.");
+expect(tokens).toHaveTokenTypes(["name", "integer", "period"]);
+expect(tokens).toHaveTokenContent(["foo", 1, "."]);
+expect(tokens[0]).toBeAt(1, 1);
+```
 
-    var content = tmLanguage.generateTmLanguageDefinition(lexer);
+## Development
 
-    require('fs').writeFileSync("C:\\Users\\{myusername}\\AppData\\Roaming\\Sublime Text 3\\Packages\\User\\myparser.tmLanguage", content);
-
-This will write out a syntax highlighting file into your User folder, which is a personal 'dumping ground' for configuration bits and pieces on your machine for Sublime Text. When you restart ST, you'll see your language in the list of language options, displayed in the bottom-right.
-
-canto34-expect.js - testing your lexer and parser
----
-
-If you want to test your lexer, it's worth having a few extra matching methods. You can extend `expect.js` like so in your mocha tests;
-
-    import { expectMatchers } from '../src/canto34-expect';
-    import expect, { createSpy, spyOn, isSpy } from 'expect';
-    expect.extend(canto34.expectMatchers);
-
-This adds a host of `to*()` methods, for example;
-
-    expect([
-			{ content: "x", type:"y", line:1, character:1},
-			{ content: "a", type:"b", line:1, character:2}
-		]).toHaveTokenTypes(["y", "b"]);
-
-Check out `canto34-expect.test.js` to see some examples, but basically;
-
-- `toHaveTokenTypes(expected)` -- the array of tokens has particular types. So you can say things like `expect(lexer.tokenize("int x = 1")).toHaveTokenTypes(['type', 'identifier', 'equals', 'number']);
-- `toHaveTokenContent(expected)` -- the array of tokens has particular content. So you can say things like `expect(lexer.tokenize("int x = 1")).toHaveTokenTypes(['int', 'x', '=', '1']);
-- `toBeAt(line, character)` -- the token is at a particular position in the input file. So you can say things like `expect(lexer.tokenize("int x = 1")[1]).toToBeAt(1,5);
+Use a current release of Node.js 22, 24 or 26. Run `npm ci`, then `npm test`
+to build the library, check its public types and run the JavaScript tests
+against its package exports. Run `npm run lint` and `npm audit` before submitting
+changes. Commit the generated files in `dist` alongside the TypeScript source.
+`npm pack` rebuilds the JavaScript and declarations before packaging.

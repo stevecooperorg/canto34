@@ -1,4 +1,6 @@
-import * as canto34 from "./canto34";
+import { beforeEach, describe, it } from "node:test";
+import { expect } from "./expect.js";
+import * as canto34 from "canto34";
 
 describe("When adding token types to the lexer,", () => {
   let lexer;
@@ -8,7 +10,7 @@ describe("When adding token types to the lexer,", () => {
     lexer = new canto34.Lexer();
     tokenType = {
       name: "name",
-      regexp: / \t/
+      regexp: / \t/,
     };
   });
 
@@ -24,14 +26,14 @@ describe("When adding token types to the lexer,", () => {
       delete tokenType.regexp;
       lexer.addTokenType(tokenType);
     }).toThrow(
-      "Token types must have a 'regexp' property or a 'consume' function"
+      "Token types must have a 'regexp' property or a 'consume' function",
     );
   });
 
   it("does not require a regexp if a consume function is available", () => {
     expect(() => {
       delete tokenType.regexp;
-      tokenType.consume = function() {};
+      tokenType.consume = function () {};
       lexer.addTokenType(tokenType);
     }).not.toThrow();
   });
@@ -46,7 +48,7 @@ describe("When adding token types to the lexer,", () => {
   it("allows the consume property to be a function", () => {
     expect(() => {
       delete tokenType.regexp;
-      tokenType.consume = function() {};
+      tokenType.consume = function () {};
       lexer.addTokenType(tokenType);
     }).not.toThrow();
   });
@@ -61,7 +63,7 @@ describe("When adding token types to the lexer,", () => {
 
   it("allows an interpret property to be a function", () => {
     expect(() => {
-      tokenType.interpret = function() {
+      tokenType.interpret = function () {
         return 0;
       };
       lexer.addTokenType(tokenType);
@@ -99,12 +101,12 @@ describe("When lexing tokens", () => {
   it("can tokenize a simple example", () => {
     lexer.addTokenType({
       name: "A",
-      regexp: /a+/
+      regexp: /a+/,
     });
 
     lexer.addTokenType({
       name: "B",
-      regexp: /b+/
+      regexp: /b+/,
     });
 
     const tokens = lexer.tokenize("aaabbbaaa");
@@ -113,20 +115,20 @@ describe("When lexing tokens", () => {
         content: "aaa",
         type: "A",
         character: 1,
-        line: 1
+        line: 1,
       },
       {
         content: "bbb",
         type: "B",
         character: 4,
-        line: 1
+        line: 1,
       },
       {
         content: "aaa",
         type: "A",
         character: 7,
-        line: 1
-      }
+        line: 1,
+      },
     ]);
   });
 
@@ -134,13 +136,13 @@ describe("When lexing tokens", () => {
     lexer.addTokenType({
       name: "whitespace",
       regexp: /[ \t]+/,
-      ignore: true
+      ignore: true,
     });
 
     lexer.addTokenType({
       name: "word",
       regexp: /[a-z]+/,
-      ignore: false
+      ignore: false,
     });
 
     const tokens = lexer.tokenize("aa bb cc");
@@ -149,27 +151,27 @@ describe("When lexing tokens", () => {
         content: "aa",
         type: "word",
         line: 1,
-        character: 1
+        character: 1,
       },
       {
         content: "bb",
         type: "word",
         line: 1,
-        character: 4
+        character: 4,
       },
       {
         content: "cc",
         type: "word",
         line: 1,
-        character: 7
-      }
+        character: 7,
+      },
     ]);
   });
 
   it("reports when there is no matching pattern", () => {
     lexer.addTokenType({
       name: "lettersOnly",
-      regexp: /[a-z]+/
+      regexp: /[a-z]+/,
     });
     expect(() => {
       lexer.tokenize("123");
@@ -182,9 +184,9 @@ describe("When lexing tokens", () => {
       consume: function anyThreeCharacters(remaining) {
         return {
           success: true,
-          consumed: remaining.substring(0, 3)
+          consumed: remaining.substring(0, 3),
         };
-      }
+      },
     });
 
     const tokens = lexer.tokenize("abcdefg");
@@ -193,38 +195,38 @@ describe("When lexing tokens", () => {
         content: "abc",
         type: "custom",
         line: 1,
-        character: 1
+        character: 1,
       },
       {
         content: "def",
         type: "custom",
         line: 1,
-        character: 4
+        character: 4,
       },
       {
         content: "g",
         type: "custom",
         line: 1,
-        character: 7
-      }
+        character: 7,
+      },
     ]);
   });
 
   it("protects against badly-consuming consume functions", () => {
     lexer.addTokenType({
       name: "custom",
-      consume: function broken(remaining) {
+      consume: function broken() {
         return {
           success: true,
-          consumed: "xxx" // not the start of the string
+          consumed: "xxx", // not the start of the string
         };
-      }
+      },
     });
 
     expect(() => {
       lexer.tokenize("abcdefg");
     }).toThrow(
-      "The consume function for custom failed to return the start of the remaining content at 1.1 and instead returned xxx"
+      "The consume function for custom failed to return the start of the remaining content at 1.1 and instead returned xxx",
     );
   });
 
@@ -234,7 +236,7 @@ describe("When lexing tokens", () => {
       regexp: /\d+/,
       interpret(content) {
         return parseInt(content);
-      }
+      },
     });
 
     const tokens = lexer.tokenize("123");
@@ -243,8 +245,8 @@ describe("When lexing tokens", () => {
         content: 123,
         type: "integer",
         line: 1,
-        character: 1
-      }
+        character: 1,
+      },
     ]);
   });
 
@@ -252,17 +254,17 @@ describe("When lexing tokens", () => {
     lexer.addTokenType({
       name: "threeAs",
       regexp: /aaa/,
-      interpret(content) {
+      interpret() {
         return "A";
-      }
+      },
     });
 
     lexer.addTokenType({
       name: "threeBs",
       regexp: /bbb/,
-      interpret(content) {
+      interpret() {
         return "B";
-      }
+      },
     });
 
     const tokens = lexer.tokenize("aaabbb");
@@ -271,14 +273,14 @@ describe("When lexing tokens", () => {
         content: "A",
         type: "threeAs",
         line: 1,
-        character: 1
+        character: 1,
       },
       {
         content: "B",
         type: "threeBs",
         line: 1,
-        character: 4
-      }
+        character: 4,
+      },
     ]);
   });
 });
@@ -294,8 +296,8 @@ describe("the lexer standard integer type", () => {
         content: 123,
         type: "integer",
         line: 1,
-        character: 1
-      }
+        character: 1,
+      },
     ]);
   });
 
@@ -306,8 +308,8 @@ describe("the lexer standard integer type", () => {
         content: -123,
         type: "integer",
         line: 1,
-        character: 1
-      }
+        character: 1,
+      },
     ]);
   });
 });
@@ -323,8 +325,8 @@ describe("the lexer standard floating point type", () => {
         content: 123.45,
         type: "floating point",
         line: 1,
-        character: 1
-      }
+        character: 1,
+      },
     ]);
   });
 
@@ -335,8 +337,8 @@ describe("the lexer standard floating point type", () => {
         content: 0.5,
         type: "floating point",
         line: 1,
-        character: 1
-      }
+        character: 1,
+      },
     ]);
   });
 
@@ -347,8 +349,8 @@ describe("the lexer standard floating point type", () => {
         content: -123.45,
         type: "floating point",
         line: 1,
-        character: 1
-      }
+        character: 1,
+      },
     ]);
   });
 });
@@ -368,11 +370,9 @@ describe("the lexer standard JSON string type", () => {
   });
 
   it("should not cause a heap overflow on unterminated string", () => {
-  
     expect(() => {
-      const tokens = lexer.tokenize('"abc');
+      lexer.tokenize('"abc');
     }).toThrow("No viable alternative at 1.1: '\"abc...");
-
   });
 
   it("should parse a \\t escape character", () => {
@@ -429,8 +429,8 @@ describe("the lexer standard whitespace type", () => {
         content: "abc",
         type: "letters",
         line: 1,
-        character: 6
-      }
+        character: 6,
+      },
     ]);
   });
 
@@ -446,20 +446,20 @@ describe("the lexer standard whitespace type", () => {
         content: " \t ",
         type: "whitespace",
         line: 1,
-        character: 1
+        character: 1,
       },
       {
         content: "abc",
         type: "letters",
         line: 1,
-        character: 4
+        character: 4,
       },
       {
         content: " \t ",
         type: "whitespace",
         line: 1,
-        character: 7
-      }
+        character: 7,
+      },
     ]);
   });
 
@@ -491,13 +491,14 @@ describe("the lexer standard whitespace and newline type", () => {
         content: "abc",
         type: "letters",
         line: 2,
-        character: 4
-      }
+        character: 4,
+      },
     ]);
   });
 
   it("will produce whitespace tokens spanning more than one character", () => {
-    const nonIgnoredWhitespace = canto34.StandardTokenTypes.whitespaceWithNewlines();
+    const nonIgnoredWhitespace =
+      canto34.StandardTokenTypes.whitespaceWithNewlines();
     nonIgnoredWhitespace.ignore = false;
 
     lexer.addTokenType(nonIgnoredWhitespace);
@@ -508,20 +509,20 @@ describe("the lexer standard whitespace and newline type", () => {
         content: " \t ",
         type: "whitespace",
         line: 1,
-        character: 1
+        character: 1,
       },
       {
         content: "abc",
         type: "letters",
         line: 1,
-        character: 4
+        character: 4,
       },
       {
         content: " \t ",
         type: "whitespace",
         line: 1,
-        character: 7
-      }
+        character: 7,
+      },
     ]);
   });
 
@@ -574,7 +575,7 @@ describe("the lexer standard types", () => {
       "open square bracket",
       "close square bracket",
       "open paren",
-      "close paren"
+      "close paren",
     ]);
   });
 });
@@ -598,7 +599,7 @@ describe("the parser", () => {
     expect(() => {
       parser.initialize("hello");
     }).toThrow(
-      "A non-array was provided to the parser instead of a token array"
+      "A non-array was provided to the parser instead of a token array",
     );
   });
 
@@ -606,7 +607,7 @@ describe("the parser", () => {
     const parser = new canto34.Parser();
     parser.initialize([
       { content: "token1", type: "foo", position: 0 },
-      { content: "token2", type: "bar", position: 0 }
+      { content: "token2", type: "bar", position: 0 },
     ]);
     expect(parser.la1("foo")).toBe(true);
     expect(parser.la1("foo")).toBe(true);
@@ -616,17 +617,17 @@ describe("the parser", () => {
     const parser = new canto34.Parser();
     parser.initialize([
       { content: "token1", type: "foo", position: 0 },
-      { content: "token2", type: "bar", position: 0 }
+      { content: "token2", type: "bar", position: 0 },
     ]);
     expect(parser.match("foo")).toEqual({
       content: "token1",
       type: "foo",
-      position: 0
+      position: 0,
     });
     expect(parser.match("bar")).toEqual({
       content: "token2",
       type: "bar",
-      position: 0
+      position: 0,
     });
   });
 
@@ -637,8 +638,8 @@ describe("the parser", () => {
         content: "token1",
         type: "foo",
         line: 1,
-        character: 1
-      }
+        character: 1,
+      },
     ]);
     expect(() => {
       parser.match("bar");

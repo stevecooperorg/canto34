@@ -1,4 +1,6 @@
-import { expectMatchers } from "./canto34-expect";
+import { describe, it } from "node:test";
+import { expect } from "./expect.js";
+import { expectMatchers } from "canto34/expect";
 
 expect.extend({
   toFailTest(actual, msg) {
@@ -14,22 +16,22 @@ expect.extend({
     if (!failed) {
       return {
         pass: false,
-        message: "function should have failed exception"
+        message: "function should have failed exception",
       };
     }
 
     if (msg && actualMessage !== msg) {
       return {
         pass: false,
-        message: `failed test: expected "${msg}" but was "${actualMessage}"`
+        message: `failed test: expected "${msg}" but was "${actualMessage}"`,
       };
     }
 
     return {
       pass: true,
-      message: ""
+      message: "",
     };
-  }
+  },
 });
 
 describe("the canto expect matchers", () => {
@@ -43,14 +45,14 @@ describe("the canto expect matchers", () => {
         content: "x",
         type: "y",
         line: 1,
-        character: 1
+        character: 1,
       },
       {
         content: "a",
         type: "b",
         line: 1,
-        character: 2
-      }
+        character: 2,
+      },
     ]).toHaveTokenTypes(["y", "b"]);
   });
 
@@ -61,14 +63,14 @@ describe("the canto expect matchers", () => {
           content: "x",
           type: "y",
           line: 1,
-          character: 1
+          character: 1,
         },
         {
           content: "a",
           type: "b",
           line: 1,
-          character: 2
-        }
+          character: 2,
+        },
       ]).toHaveTokenTypes(["y", "WRONG"]);
     }).toFailTest();
   });
@@ -76,7 +78,7 @@ describe("the canto expect matchers", () => {
   it("should detect correct token content", () => {
     expect([
       { content: "x", type: "y", position: 0 },
-      { content: "a", type: "b", position: 1 }
+      { content: "a", type: "b", position: 1 },
     ]).toHaveTokenContent(["x", "a"]);
   });
 
@@ -87,14 +89,14 @@ describe("the canto expect matchers", () => {
           content: "x",
           type: "y",
           line: 1,
-          character: 1
+          character: 1,
         },
         {
           content: "a",
           type: "b",
           line: 1,
-          character: 2
-        }
+          character: 2,
+        },
       ]).toHaveTokenTypes(["x", "WRONG"]);
     }).toFailTest("Expected token type 'x' but found 'y' at index 0");
   });
@@ -111,12 +113,15 @@ describe("the canto expect matchers", () => {
     }).toFailTest("Expected 0 tokens but found 1");
   });
 
+  it("rejects a wrong character on the right line", () => {
+    expect({ line: 1, character: 2 }).not.toBeAt(1, 3);
+  });
   it("should give correct positions", () => {
     expect({
       content: "a",
       type: "b",
       line: 1,
-      character: 2
+      character: 2,
     }).toBeAt(1, 2);
   });
 });

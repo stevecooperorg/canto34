@@ -1,21 +1,26 @@
-const pass = message => ({
+import type { Position, Token } from "./canto34.js";
+
+const pass = (message: string) => ({
   message: () => message,
-  pass: true
+  pass: true,
 });
 
-const fail = message => ({
+const fail = (message: string) => ({
   message: () => message,
-  pass: false
+  pass: false,
 });
 
 export const expectMatchers = {
-  toHaveTokenTypes(actual, expected) {
+  toHaveTokenTypes(
+    actual: readonly Pick<Token, "type">[],
+    expected: readonly string[],
+  ) {
     const actualLength = actual.length;
     const expectedLength = expected.length;
 
     if (actualLength !== expectedLength) {
       return fail(
-        `Expected ${expectedLength} tokens but found ${actualLength}`
+        `Expected ${expectedLength} tokens but found ${actualLength}`,
       );
     }
 
@@ -24,22 +29,23 @@ export const expectMatchers = {
       const expectedType = expected[i];
       if (actualType !== expectedType) {
         return fail(
-          `Expected token type '${expectedType}' but found '${actualType}' at index ${i}`
+          `Expected token type '${expectedType}' but found '${actualType}' at index ${i}`,
         );
       }
     }
 
     return pass("");
   },
-  toHaveTokenContent(actual, expected) {
-    const msg = "";
-
+  toHaveTokenContent(
+    actual: readonly Pick<Token, "content">[],
+    expected: readonly unknown[],
+  ) {
     const actualLength = actual.length;
     const expectedLength = expected.length;
 
     if (actualLength !== expectedLength) {
       return fail(
-        `Expected ${expectedLength} tokens but found ${actualLength}`
+        `Expected ${expectedLength} tokens but found ${actualLength}`,
       );
     }
 
@@ -49,14 +55,14 @@ export const expectMatchers = {
 
       if (actualContent !== expectedContent) {
         return fail(
-          `Expected token content '${expectedContent}' but found '${actualContent}' at index${i}`
+          `Expected token content '${expectedContent}' but found '${actualContent}' at index${i}`,
         );
       }
     }
 
     return pass("");
   },
-  toBeAt(actual, line, character) {
+  toBeAt(actual: Position, line: number, character: number) {
     const actualLine = actual.line;
     const actualCharacter = actual.character;
     if (actualLine !== line) {
@@ -64,11 +70,11 @@ export const expectMatchers = {
     }
 
     if (actualCharacter !== character) {
-      fail(
-        `Expected character to be ${character}  but it was ${actualCharacter}`
+      return fail(
+        `Expected character to be ${character}  but it was ${actualCharacter}`,
       );
     }
 
     return pass("");
-  }
+  },
 };

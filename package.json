@@ -1,41 +1,50 @@
 {
   "name": "canto34",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "A library for helping you build recursive descent parsers and regex-based lexers",
+  "type": "module",
+  "sideEffects": false,
   "main": "dist/canto34.js",
-  "directories": {
-    "doc": "docs",
-    "example": "examples",
-    "test": "spec"
+  "types": "./dist/canto34.d.ts",
+  "exports": {
+    ".": "./dist/canto34.js",
+    "./syntax": "./dist/canto34-syntax.js",
+    "./expect": "./dist/canto34-expect.js",
+    "./package.json": "./package.json",
+    "./src/canto34": "./dist/canto34.js",
+    "./src/canto34.js": "./dist/canto34.js",
+    "./src/canto34-syntax": "./dist/canto34-syntax.js",
+    "./src/canto34-syntax.js": "./dist/canto34-syntax.js",
+    "./src/canto34-expect": "./dist/canto34-expect.js",
+    "./src/canto34-expect.js": "./dist/canto34-expect.js",
+    "./src/example": "./dist/example.js",
+    "./src/example.js": "./dist/example.js",
+    "./dist/canto34": "./dist/canto34.js",
+    "./dist/canto34.js": "./dist/canto34.js",
+    "./dist/canto34-syntax": "./dist/canto34-syntax.js",
+    "./dist/canto34-syntax.js": "./dist/canto34-syntax.js",
+    "./dist/canto34-expect": "./dist/canto34-expect.js",
+    "./dist/canto34-expect.js": "./dist/canto34-expect.js",
+    "./dist/example": "./dist/example.js",
+    "./dist/example.js": "./dist/example.js"
   },
-  "dependencies": {
-    "plist": "^3.0.1"
+  "files": [
+    "dist",
+    "browserExample.html"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "npm run build && tsc -p type-tests && node --test \"test/*.test.*\"",
+    "prettier": "prettier --write \"src/*.ts\" \"type-tests/*.ts\" \"test/*.{js,mjs}\"",
+    "lint": "oxlint --deny-warnings src test type-tests"
   },
   "devDependencies": {
-    "@babel/core": "^7.2.2",
-    "@babel/preset-env": "^7.2.3",
-    "babel-core": "^7.0.0-bridge.0",
-    "babel-eslint": "^10.0.1",
-    "babel-jest": "^23.6.0",
-    "babel-loader": "^8.0.4",
-    "eslint": "^5.11.1",
-    "eslint-config-airbnb-base": "^13.1.0",
-    "eslint-config-prettier": "^3.3.0",
-    "eslint-plugin-import": "^2.14.0",
-    "eslint-plugin-prettier": "^3.0.1",
-    "jest": "^23.6.0",
-    "prettier": "^1.15.3",
-    "regenerator-runtime": "^0.13.1",
-    "webpack": "^4.28.3",
-    "webpack-cli": "^3.1.2",
-    "webpack-dev-server": "^3.1.14"
-  },
-  "scripts": {
-    "test": "jest",
-    "build": "webpack --mode development",
-    "prettier": "prettier --write \"{src,test}/**/*.js\"",
-    "eslint": "eslint \"{src,test}/**/*.js\"",
-    "eslint:fix": "eslint \"{src,test}/**/*.js\" --fix"
+    "expect": "^30.5.2",
+    "oxlint": "^1.98.0",
+    "plist": "^5.2.0",
+    "prettier": "3.10.3",
+    "typescript": "^7.0.2"
   },
   "repository": {
     "type": "git",
@@ -49,6 +58,5 @@
     "lexer"
   ],
   "author": "Steve Cooper",
-  "license": "BSD",
-  "gitHead": "f0e22e23f61dfffc0fcc56e7146b9c73b672df10"
+  "license": "BSD"
 }
